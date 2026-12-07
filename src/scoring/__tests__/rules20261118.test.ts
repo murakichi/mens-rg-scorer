@@ -165,7 +165,9 @@ describe("投げ→ロンダートで受ける形はリングだけ（2026-11-18
       let n = 0;
       for (let seed = 1; seed <= 60; seed++)
         autoTumblingTemplates(app, { random: seededRandom(seed), targetScore: 6, demandScore: 6 } as any).forEach((t) =>
-          t.series.items.forEach((it) => {
+          // 入りのロンダート（1本目の技）で受ける形だけ。前方系の宙返りのあとのつなぎのロンダートで
+          // 受ける形はクラブにもある（オーナー 2026-12-07、`catchOnConnect.test.ts`）
+          t.series.items.filter((it) => it.kind === "skill").slice(0, 1).forEach((it) => {
             if (it.kind === "skill" && it.isCatch && it.skillId === "a_roundoff") n++;
           }),
         );

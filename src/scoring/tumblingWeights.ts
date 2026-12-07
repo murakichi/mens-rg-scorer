@@ -266,6 +266,15 @@ export const CATCH_IN_SKILL_SKILLS = [ROUNDOFF_SKILL_ID, FRONT_SALTO_ID];
 export const CATCH_IN_ROUNDOFF_APPARATUS: ApparatusKey[] = ["ring"];
 
 /**
+ * **投げ→前方系の宙返り→ロンダート（ここで受け）→後方系…**を生成する手具（オーナー 2026-12-07）。
+ * つなぎのロンダートの最中に受け、そのまま後方系に続ける。上級者だけ（`catchInSkillChance` と同じ抽選）。
+ * リングは横投げ→手具を使ったキャッチか通常の投げ→通常のキャッチ、クラブは通常の投げ→通常のキャッチだけ。
+ */
+export const CATCH_ON_CONNECT_APPARATUS: ApparatusKey[] = ["ring", "clubs"];
+/** リングでこの形を横投げ→手具を使ったキャッチにする確率（残りは通常の投げ→通常のキャッチ） */
+export const CATCH_ON_CONNECT_PRESS_CHANCE = 0.5;
+
+/**
  * 技の最中の受けを**手具を使ったキャッチ（押さえつけ）**にする確率（クラブ・リングだけ）。
  * 実施例（リング）は床に手をつくロンダートの最中に押さえつけて受ける形なので、
  * **ロンダートで受けるときだけ**引く（前宙の最中には提案しない）。
