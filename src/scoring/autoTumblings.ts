@@ -89,6 +89,8 @@ import {
   CATCH_IN_SKILL_SKILLS,
   DIVE_FRONT_SKILL_ID,
   CATCH_IN_ROUNDOFF_APPARATUS,
+  CATCH_ON_CONNECT_APPARATUS,
+  CATCH_ON_CONNECT_PRESS_CHANCE,
   catchInSkillChance,
   throwInSkillChance,
   AIR_PAIR_TUM_MIN_DIFF,
@@ -236,6 +238,13 @@ export interface AutoTumblingSpec {
 }
 
 type SkillItem = Extract<Item, { kind: "skill" }>;
+
+/** 中身から決まる 0〜1 の値（乱数を使わずに割合で振り分けるとき用。同じ並びなら同じ値） */
+const contentFraction = (ids: string[]): number => {
+  let h = 2166136261;
+  for (const ch of ids.join(">")) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return (h % 1000) / 1000;
+};
 
 const skillItem = (skillId: string, isThrow = false): SkillItem => ({
   kind: "skill",
@@ -973,6 +982,51 @@ export function autoTumblingSpecs(opts: AutoTumblingOptions = {}): AutoTumblingS
             },
           },
         ];
+      // 投げ→前方系の宙返り→ロンダート（ここで受け）→後方系…（オーナー 2026-12-07。クラブ・リング）。
+      // つなぎのロンダートは床に手をつくので受けられる。受けたあとは必ず後方系が続く。
+      // リングは横投げ→手具を使ったキャッチ（`CATCH_ON_CONNECT_PRESS_CHANCE`）か通常の投げ→通常のキャッチ、
+      // クラブは通常の投げ→通常のキャッチだけ
+      if (apparatus && CATCH_ON_CONNECT_APPARATUS.includes(apparatus) && spec.saltoCount >= 2) {
+        const built = buildAutoTumblingSeries(spec, junior).items.filter(
+          (it): it is SkillItem => it.kind === "skill",
+        );
+        const [s0, s1, s2] = built;
+        if (
+          s0 &&
+          s1 &&
+          s2 &&
+          skillDef(s0.skillId)?.category === CATEGORY.FORWARD &&
+          skillDef(s0.skillId)?.isSalto &&
+          s1.skillId === ROUNDOFF_SKILL_ID &&
+          skillDef(s2.skillId)?.category === CATEGORY.BACKWARD
+        ) {
+          // 乱数を足すとほかの抽選がずれるので、中身（技の並び）から決める
+          const press = apparatus === "ring" && contentFraction(built.map((b) => b.skillId)) < CATCH_ON_CONNECT_PRESS_CHANCE;
+          return [
+            {
+              ...spec,
+              pattern: {
+                ...spec.pattern,
+                id: `${spec.pattern.id}CatchOnConnect`,
+                catchInSkill: true,
+                // 受けたあとの後方系を残す（本数を減らしてもロンダートで終わらない）
+                saltos: { ...spec.pattern.saltos, min: Math.max(2, spec.pattern.saltos.min) },
+              },
+              draws: {
+                ...spec.draws,
+                catchOnSecond: true,
+                pressCatch: press,
+                sideThrow: press,
+                twoThrow: false,
+                leftHandThrow: false,
+                backCatch: false,
+                nonHandCatch: false,
+                secondThrow: undefined,
+              },
+            },
+          ];
+        }
+      }
       if (!CATCH_IN_SKILL_SKILLS.includes(firstSkill)) return [];
       // 投げ→ロンダートで受ける形はリングだけ
       if (firstSkill === ROUNDOFF_SKILL_ID && !(apparatus && CATCH_IN_ROUNDOFF_APPARATUS.includes(apparatus))) return [];

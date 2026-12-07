@@ -1121,7 +1121,8 @@ describe("つなぎ技", () => {
     // 前宙は120種で数本なので、種を多めに引く）
     const caught = Array.from({ length: 120 }, (_, k) => k + 1).flatMap((seed) =>
       autoTumblingTemplates("ring", { random: seeded(seed), targetScore: 4.5 })
-        .filter((t) => t.spec.pattern.catchInSkill)
+        // 2本目で受ける形（ダイビング前宙・つなぎのロンダート）は別のテスト
+        .filter((t) => t.spec.pattern.catchInSkill && !t.spec.draws.catchOnSecond)
         .map((t) => {
           const first = t.series.items.find((it) => it.kind === "skill");
           return first?.kind === "skill" ? first.skillId : "";
