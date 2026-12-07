@@ -96,3 +96,25 @@ describe("投げ→前方系の宙返り→ロンダート（受け）→後方�
     });
   });
 });
+
+describe("投げ→前方系→ロンダート（受け）の頻度（オーナー 2026-12-07）", () => {
+  it("1本目は前宙がいちばん多く、1回ひねり以上は難度が上がるほど少ない", () => {
+    const byDiff: Record<string, number> = {};
+    found(5).forEach(({ series }) => {
+      const s0 = skillsOf(series)[0];
+      const key = (skillDef(s0.skillId)?.twist?.twist ?? 0) >= 1 ? skillDef(s0.skillId)!.difficulty : "plain";
+      byDiff[key] = (byDiff[key] ?? 0) + 1;
+    });
+    const c = byDiff.C ?? 0;
+    const higher = (byDiff.D ?? 0) + (byDiff.E ?? 0);
+    expect(byDiff.plain ?? 0).toBeGreaterThan(c);
+    expect(c).toBeGreaterThan(higher);
+  });
+
+  // 150種で：前方系に限った派生元を足す前はリング・クラブとも5本前後、足したあとは25本前後
+  it("前方系に限った派生元を別に作るので、つなぎの形の候補が十分にある（クラブ・リングとも）", () => {
+    const list = found(5);
+    expect(list.filter((x) => x.app === "ring").length).toBeGreaterThan(15);
+    expect(list.filter((x) => x.app === "clubs").length).toBeGreaterThan(15);
+  });
+});
