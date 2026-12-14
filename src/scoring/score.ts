@@ -767,8 +767,14 @@ export function computeScore(
 
     let appOp = 0;
     if (!isDup) {
-      const ops = ser.items.filter(
-        (item) => item.kind === "skill" && item.hasApparatus && canOperateApparatus(item.skillId),
+      // 数えるのは**宙返りでの操作**だけ（シリーズ内の宙返り2つ以上で操作する。オーナー 2026-12-14）。
+      // つなぎ技のA難度（ロンダートなど）での操作は含めない
+      const skillItems = ser.items.filter(
+        (item): item is Extract<Item, { kind: "skill" }> => item.kind === "skill" && !!item.skillId,
+      );
+      const saltoAt = saltoFlags(skillItems.map((item) => item.skillId));
+      const ops = skillItems.filter(
+        (item, k) => saltoAt[k] && item.hasApparatus && canOperateApparatus(item.skillId),
       ).length;
       // 「投げ**または**2回以上の操作」（§3.5.5.5(3)）。技の最中に投げれば、手具操作のチェックが
       // 無くても条件を満たす（投げは手具を保持した技から離す動作なので、操作の入力は要らない。
