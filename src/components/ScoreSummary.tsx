@@ -165,7 +165,7 @@ export function ScoreSummary({ result, apparatus }: { result: ScoreResult; appar
           <span>{techniqueBonus.toFixed(1)} 点</span>
         </div>
         <div className="total-row">
-          <span>手具操作加点（難度E＋技の最中の投げ／宙返り2つ以上で手具操作・最大0.1）</span>
+          <span>手具操作加点（難度E＋技の最中の投げ／同じタンブリングの宙返り2つ以上で手具操作・最大0.1）</span>
           <span>{apparatusOpBonus.toFixed(1)} 点</span>
         </div>
         {hasTwoThrow(apparatus) && (

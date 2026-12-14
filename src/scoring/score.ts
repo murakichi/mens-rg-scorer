@@ -767,27 +767,29 @@ export function computeScore(
 
     let appOp = 0;
     if (!isDup) {
-      // 数えるのは**宙返りでの操作**だけ（シリーズ内の宙返り2つ以上で操作する。オーナー 2026-12-14）。
-      // つなぎ技のA難度（ロンダートなど）での操作は含めない
-      const skillItems = ser.items.filter(
-        (item): item is Extract<Item, { kind: "skill" }> => item.kind === "skill" && !!item.skillId,
-      );
-      const saltoAt = saltoFlags(skillItems.map((item) => item.skillId));
-      const ops = skillItems.filter(
-        (item, k) => saltoAt[k] && item.hasApparatus && canOperateApparatus(item.skillId),
-      ).length;
-      // 「投げ**または**2回以上の操作」（§3.5.5.5(3)）。技の最中に投げれば、手具操作のチェックが
-      // 無くても条件を満たす（投げは手具を保持した技から離す動作なので、操作の入力は要らない。
-      // きりもみ系の視野外投げも同じ）。手具が1つの種目では投げた後は保持できないので、この形になる
-      const heldThrow = ser.items.some((item) => item.kind === "skill" && !!item.skillId && item.isThrow);
-      if (ops >= 2 || heldThrow) {
-        const maxD = a.units.reduce(
-          (m, u, j) => (overLimitUnit[i][j] ? m : Math.max(m, DIFF_VALUE[u.finalDiff] || 0)),
-          0,
-        );
+      // 「E難度の転回系に投げ**または**2回以上の操作」（§3.5.5.5(3)）を**タンブリング（ユニット）ごと**に見る。
+      // 連続の中である必要はない（つなぎ技を挟んでもよい）が、徒手を挟むと別のタンブリングになるので
+      // 合わせて数えない（伸身前宙1回ひねり(操作)→側転→前宙(操作) は加点なし。オーナー 2026-12-14）。
+      // 数えるのは**宙返りでの操作**だけで、つなぎ技のA難度（ロンダートなど）での操作は含めない。
+      // 技の最中に投げれば、手具操作のチェックが無くても条件を満たす（投げは手具を保持した技から
+      // 離す動作なので、操作の入力は要らない。きりもみ系の視野外投げも同じ）
+      const skillAt = ser.items.flatMap((item, k) => (item.kind === "skill" && item.skillId ? [{ item, k }] : []));
+      const saltoAt = saltoFlags(skillAt.map(({ item }) => (item.kind === "skill" ? item.skillId : "")));
+      const unitOf = a.unitOfItem ?? [];
+      const earned = a.units.some((u, j) => {
+        if (overLimitUnit[i][j]) return false;
         // 十年後モードではE難度を超える転回系もこの加点の対象（現行規則では上限がEなので同じ）
-        if (maxD >= DIFF_VALUE.E) appOp = APPARATUS_OP_BONUS;
-      }
+        if ((DIFF_VALUE[u.finalDiff] || 0) < DIFF_VALUE.E) return false;
+        const inUnit = skillAt
+          .map((x, n) => ({ ...x, salto: saltoAt[n] }))
+          .filter(({ k }) => unitOf[k] === j);
+        const ops = inUnit.filter(
+          ({ item, salto }) => item.kind === "skill" && salto && item.hasApparatus && canOperateApparatus(item.skillId),
+        ).length;
+        const heldThrow = inUnit.some(({ item }) => item.kind === "skill" && item.isThrow);
+        return ops >= 2 || heldThrow;
+      });
+      if (earned) appOp = APPARATUS_OP_BONUS;
     }
 
     let twoMot = 0;

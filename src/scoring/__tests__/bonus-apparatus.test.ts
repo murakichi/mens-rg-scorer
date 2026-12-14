@@ -223,3 +223,48 @@ describe("手具操作加点 §3.5.5.5(3)〔操作2回は宙返りで〕", () =>
     expect(r.apparatusOpBonus).toBeCloseTo(0.1, 5);
   });
 });
+
+// =========================================================================
+// §3.5.5.5(3) はタンブリング（ユニット）ごと：徒手を挟むと別のタンブリングなので、操作を合わせて数えない
+// （オーナー 2026-12-14。連続の中である必要はなく、つなぎ技を挟むのはよい）
+// =========================================================================
+describe("手具操作加点 §3.5.5.5(3)〔徒手を挟めば別のタンブリング〕", () => {
+  it("E難度の宙返り(操作)→側転（徒手）→前宙(操作) は別のタンブリングになり、加点しない", () => {
+    const r = computeScore(
+      [S(
+        { kind: "skill", skillId: "e_doublelay", hasApparatus: true },
+        { kind: "motion", motionId: "a_cartwheel", count: 1 } as Item,
+        { kind: "skill", skillId: "b_front", hasApparatus: true },
+      )],
+      "stick",
+    );
+    expect(r.seriesBreakdowns[0].tumRows.length).toBe(2);
+    expect(r.apparatusOpBonus).toBe(0);
+  });
+
+  it("側転の代わりにつなぎ（ロンダート）なら1つのタンブリングで加点", () => {
+    const r = computeScore(
+      [S(
+        { kind: "skill", skillId: "e_doublelay", hasApparatus: true },
+        { kind: "skill", skillId: "a_roundoff" },
+        { kind: "skill", skillId: "b_front", hasApparatus: true },
+      )],
+      "stick",
+    );
+    expect(r.seriesBreakdowns[0].tumRows.length).toBe(1);
+    expect(r.apparatusOpBonus).toBeCloseTo(0.1, 5);
+  });
+
+  it("E難度でないタンブリングでの操作2回では加点しない（E難度のタンブリングは操作1回）", () => {
+    const r = computeScore(
+      [S(
+        { kind: "skill", skillId: "e_doublelay", hasApparatus: true },
+        { kind: "motion", motionId: "fwd_roll", count: 1 } as Item,
+        { kind: "skill", skillId: "b_front", hasApparatus: true },
+        { kind: "skill", skillId: "b_sidesalto", hasApparatus: true },
+      )],
+      "stick",
+    );
+    expect(r.apparatusOpBonus).toBe(0);
+  });
+});
