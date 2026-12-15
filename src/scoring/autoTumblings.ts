@@ -91,6 +91,8 @@ import {
   CATCH_IN_ROUNDOFF_APPARATUS,
   CATCH_ON_CONNECT_APPARATUS,
   CATCH_ON_CONNECT_PRESS_CHANCE,
+  CATCH_ON_CONNECT_TWIST_DECAY,
+  CATCH_ON_CONNECT_EXTRA_SOURCES,
   catchInSkillChance,
   throwInSkillChance,
   AIR_PAIR_TUM_MIN_DIFF,
@@ -703,7 +705,10 @@ export function autoTumblingSpecs(opts: AutoTumblingOptions = {}): AutoTumblingS
   const keepThrowInSkill = rand() < chance(throwInSkillChance(opts.targetScore));
   // タンブリング中に受ける形も同じ水準で、頻度はそれより低い（`catchInSkillChance`）
   const keepCatchInSkill = rand() < chance(catchInSkillChance(opts.targetScore));
-  AUTO_TUMBLING_PATTERNS.forEach((rawPattern) => {
+  // `forwardOnly`：投げ→前方系→ロンダート（受け）→後方系の派生元だけを作る追加の回（`connectSources` に入る）
+  const connectSources: AutoTumblingSpec[] = [];
+  const buildPatternSpecs = (rawPattern: AutoTumblingPattern, forwardOnly = false) => {
+    const out = forwardOnly ? connectSources : specs;
     if (rawPattern.throwInSkill && !keepThrowInSkill) return;
     // 基本的な構成ではつなぎ技を実施せず、連続も2本まで
     const pattern = basicLevel ? basicLevelPattern(rawPattern) : rawPattern;
@@ -712,15 +717,17 @@ export function autoTumblingSpecs(opts: AutoTumblingOptions = {}): AutoTumblingS
     if (tr.first.length === 0) return;
     const nextCount = cycler(saltoCountRange(pattern), rand);
     /** 1本目：できるだけ別の技を使いつつ、遷移表の重みで引く */
-    const firstIds = edgeIds(tr.first);
-    const firstWeights = edgeWeights(tr.first);
+    const firstEdges = forwardOnly ? tr.first.filter((e) => isForwardSalto(edgeIds([e])[0])) : tr.first;
+    if (firstEdges.length === 0) return;
+    const firstIds = edgeIds(firstEdges);
+    const firstWeights = edgeWeights(firstEdges);
     const firstsUsed: string[] = [];
     const nextFirst = () => {
       const id = pickDifferent(firstIds, firstsUsed, rand, firstWeights, exp);
       if (id) firstsUsed.push(id);
       return id;
     };
-    for (let v = 0; v < AUTO_TUMBLING_VARIANTS; v++) {
+    for (let v = 0; v < (forwardOnly ? CATCH_ON_CONNECT_EXTRA_SOURCES : AUTO_TUMBLING_VARIANTS); v++) {
       const count = nextCount();
       let saltoIds: string[] = [];
       let connectId = "";
@@ -847,7 +854,7 @@ export function autoTumblingSpecs(opts: AutoTumblingOptions = {}): AutoTumblingS
         pattern.throwInSkill && apparatus ? chance(THROW_IN_SKILL_USE_APPARATUS_CHANCE[apparatus] ?? 0) : 0;
       const frontSideChance =
         pattern.throwInSkill && apparatus ? chance(FRONT_THROW_SIDE_CHANCE[apparatus] ?? 0) : 0;
-      specs.push({
+      out.push({
         pattern,
         saltoCount,
         entry: [],
@@ -876,7 +883,15 @@ export function autoTumblingSpecs(opts: AutoTumblingOptions = {}): AutoTumblingS
         },
       });
     }
-  });
+  };
+  AUTO_TUMBLING_PATTERNS.forEach((p) => buildPatternSpecs(p));
+  // この形は実施者が少ないので、前方系から入る形の減らし方（`forwardEntryWeight`）を軽くする：
+  // 技の最中に受ける形を混ぜる回だけ、1本目を前方系に限った「つなぎ」の候補を別に作って派生元に足す
+  // （オーナー 2026-12-07。乱数を引くのはこの回だけ）
+  if (keepCatchInSkill && apparatus && CATCH_ON_CONNECT_APPARATUS.includes(apparatus)) {
+    const connectPattern = AUTO_TUMBLING_PATTERNS.find((p) => p.id === "connect");
+    if (connectPattern) buildPatternSpecs(connectPattern, true);
+  }
 
   // 入りの技は1本目の系統に合わせて配る（投げてから実施する投げタンには付けない）。
   // 入りの技も実施の多さで選ぶ（ロンダート＞バク転＞ハンドスプリング）。
@@ -957,6 +972,57 @@ export function autoTumblingSpecs(opts: AutoTumblingOptions = {}): AutoTumblingS
     specs.push(...sideDerived);
   }
 
+  /** 投げ→前方系の宙返り→ロンダート（受け）→後方系 に派生できる候補なら、その候補（できなければ null） */
+  const catchOnConnectSpec = (spec: AutoTumblingSpec): AutoTumblingSpec | null => {
+    // 投げ→前方系の宙返り→ロンダート（ここで受け）→後方系…（オーナー 2026-12-07。クラブ・リング）。
+    // つなぎのロンダートは床に手をつくので受けられる。受けたあとは必ず後方系が続く。
+    // リングは横投げ→手具を使ったキャッチ（`CATCH_ON_CONNECT_PRESS_CHANCE`）か通常の投げ→通常のキャッチ、
+    // クラブは通常の投げ→通常のキャッチだけ
+    if (spec.pattern.throwCatch) return null;
+    if (!(apparatus && CATCH_ON_CONNECT_APPARATUS.includes(apparatus) && spec.saltoCount >= 2)) return null;
+    const built = buildAutoTumblingSeries(spec, junior).items.filter((it): it is SkillItem => it.kind === "skill");
+    const [s0, s1, s2] = built;
+    if (
+      !s0 ||
+      !s1 ||
+      !s2 ||
+      skillDef(s0.skillId)?.category !== CATEGORY.FORWARD ||
+      !skillDef(s0.skillId)?.isSalto ||
+      s1.skillId !== ROUNDOFF_SKILL_ID ||
+      skillDef(s2.skillId)?.category !== CATEGORY.BACKWARD
+    )
+      return null;
+    const ids = built.map((b) => b.skillId);
+    // 前方系で1回ひねり以上を実施する意味は薄いので、難度が上がるほど減らす（オーナー 2026-12-07）。
+    // 前宙（B）から1段上がるごとに `CATCH_ON_CONNECT_TWIST_DECAY` を掛けた割合だけ残す（乱数は使わない）
+    if ((skillDef(s0.skillId)?.twist?.twist ?? 0) >= 1) {
+      const steps = DIFF_VALUE[skillDifficulty(s0.skillId, junior, opts.future ?? null) ?? "B"] - DIFF_VALUE.B;
+      if (contentFraction([...ids, "twist"]) >= CATCH_ON_CONNECT_TWIST_DECAY ** steps) return null;
+    }
+    // 乱数を足すとほかの抽選がずれるので、中身（技の並び）から決める
+    const press = apparatus === "ring" && contentFraction(ids) < CATCH_ON_CONNECT_PRESS_CHANCE;
+    return {
+      ...spec,
+      pattern: {
+        ...spec.pattern,
+        id: `${spec.pattern.id}CatchOnConnect`,
+        catchInSkill: true,
+        // 受けたあとの後方系を残す（本数を減らしてもロンダートで終わらない）
+        saltos: { ...spec.pattern.saltos, min: Math.max(2, spec.pattern.saltos.min) },
+      },
+      draws: {
+        ...spec.draws,
+        catchOnSecond: true,
+        pressCatch: press,
+        sideThrow: press,
+        twoThrow: false,
+        leftHandThrow: false,
+        backCatch: false,
+        nonHandCatch: false,
+        secondThrow: undefined,
+      },
+    };
+  };
   if (keepCatchInSkill) {
     const derived = specs.flatMap((spec) => {
       // 投げタンの候補からは作らない（投げは1本。受けてから投げる形はここでは提案しない）
@@ -982,51 +1048,8 @@ export function autoTumblingSpecs(opts: AutoTumblingOptions = {}): AutoTumblingS
             },
           },
         ];
-      // 投げ→前方系の宙返り→ロンダート（ここで受け）→後方系…（オーナー 2026-12-07。クラブ・リング）。
-      // つなぎのロンダートは床に手をつくので受けられる。受けたあとは必ず後方系が続く。
-      // リングは横投げ→手具を使ったキャッチ（`CATCH_ON_CONNECT_PRESS_CHANCE`）か通常の投げ→通常のキャッチ、
-      // クラブは通常の投げ→通常のキャッチだけ
-      if (apparatus && CATCH_ON_CONNECT_APPARATUS.includes(apparatus) && spec.saltoCount >= 2) {
-        const built = buildAutoTumblingSeries(spec, junior).items.filter(
-          (it): it is SkillItem => it.kind === "skill",
-        );
-        const [s0, s1, s2] = built;
-        if (
-          s0 &&
-          s1 &&
-          s2 &&
-          skillDef(s0.skillId)?.category === CATEGORY.FORWARD &&
-          skillDef(s0.skillId)?.isSalto &&
-          s1.skillId === ROUNDOFF_SKILL_ID &&
-          skillDef(s2.skillId)?.category === CATEGORY.BACKWARD
-        ) {
-          // 乱数を足すとほかの抽選がずれるので、中身（技の並び）から決める
-          const press = apparatus === "ring" && contentFraction(built.map((b) => b.skillId)) < CATCH_ON_CONNECT_PRESS_CHANCE;
-          return [
-            {
-              ...spec,
-              pattern: {
-                ...spec.pattern,
-                id: `${spec.pattern.id}CatchOnConnect`,
-                catchInSkill: true,
-                // 受けたあとの後方系を残す（本数を減らしてもロンダートで終わらない）
-                saltos: { ...spec.pattern.saltos, min: Math.max(2, spec.pattern.saltos.min) },
-              },
-              draws: {
-                ...spec.draws,
-                catchOnSecond: true,
-                pressCatch: press,
-                sideThrow: press,
-                twoThrow: false,
-                leftHandThrow: false,
-                backCatch: false,
-                nonHandCatch: false,
-                secondThrow: undefined,
-              },
-            },
-          ];
-        }
-      }
+      const onConnect = catchOnConnectSpec(spec);
+      if (onConnect) return [onConnect];
       if (!CATCH_IN_SKILL_SKILLS.includes(firstSkill)) return [];
       // 投げ→ロンダートで受ける形はリングだけ
       if (firstSkill === ROUNDOFF_SKILL_ID && !(apparatus && CATCH_IN_ROUNDOFF_APPARATUS.includes(apparatus))) return [];
@@ -1055,6 +1078,11 @@ export function autoTumblingSpecs(opts: AutoTumblingOptions = {}): AutoTumblingS
       ];
     });
     specs.push(...derived);
+    // 前方系に限って作った派生元（`connectSources`）は、この形になれるものだけを足す
+    connectSources.forEach((spec) => {
+      const d = catchOnConnectSpec(spec);
+      if (d) specs.push(d);
+    });
   }
 
   // **2つ投げてから跳ぶ形は、投げてから前転で着地する投げタンの候補から派生させる**。

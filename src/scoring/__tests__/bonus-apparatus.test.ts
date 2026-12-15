@@ -78,14 +78,15 @@ describe("手具操作加点 §3.5.5.5(3)〔技の最中の投げ〕", () => {
 // =========================================================================
 // 手具操作加点 APPARATUS_OP_BONUS（ルール §3.5.5.5(3) 2回以上の操作の経路）
 //   手具を保持して行うE難度の転回系に「2回以上の操作」が含まれる → +0.10。
-//   実装：シリーズ内 hasApparatus 技が2つ以上 & いずれかのユニットが最高難度E。
+//   実装：シリーズ内の宙返りで hasApparatus が2つ以上 & いずれかのユニットが最高難度E。
+//   （つなぎ技のA難度での操作は数えない — 下の〔操作2回は宙返りで〕）
 // =========================================================================
 describe("手具操作加点 §3.5.5.5(3)〔2回以上の操作〕", () => {
-  it("E難度ユニットに手具操作2回 → +0.10", () => {
+  it("E難度ユニットに手具操作2回（宙返り2つ） → +0.10", () => {
     const r = computeScore(
       [S(
         { kind: "skill", skillId: "e_doublelay", hasApparatus: true },
-        { kind: "skill", skillId: "a_roundoff", hasApparatus: true },
+        { kind: "skill", skillId: "b_front", hasApparatus: true },
         { kind: "catch" },
       )],
       "stick",
@@ -182,5 +183,88 @@ describe("§3.5.5.5(3) 操作の局所性", () => {
     // ルール：E転回系に操作が含まれない → apparatusOpBonus = 0
     // 実装：0.10（シリーズ全体で操作2回 & いずれかE のため）
     expect(r.apparatusOpBonus).toBeCloseTo(0, 5);
+  });
+});
+
+// =========================================================================
+// §3.5.5.5(3) 操作の経路：数えるのはシリーズ内の**宙返り**での操作だけ（オーナー 2026-12-14）。
+//   つなぎ技のA難度（ロンダートなど）で操作しても2回には数えない。
+// =========================================================================
+describe("手具操作加点 §3.5.5.5(3)〔操作2回は宙返りで〕", () => {
+  it("宙返り1つ＋つなぎ（A難度）の操作で2回になっても加点しない", () => {
+    const r = computeScore(
+      [S(
+        { kind: "skill", skillId: "e_doublelay", hasApparatus: true },
+        { kind: "skill", skillId: "a_roundoff", hasApparatus: true },
+        { kind: "skill", skillId: "b_front" },
+      )],
+      "stick",
+    );
+    expect(r.apparatusOpBonus).toBe(0);
+  });
+
+  it("入りのロンダート＋宙返り1つの操作でも加点しない", () => {
+    const r = computeScore(
+      [S({ kind: "skill", skillId: "a_roundoff", hasApparatus: true }, { kind: "skill", skillId: "e_doublelay", hasApparatus: true })],
+      "stick",
+    );
+    expect(r.apparatusOpBonus).toBe(0);
+  });
+
+  it("宙返り2つで操作すれば加点（つなぎを挟んでもよい）", () => {
+    const r = computeScore(
+      [S(
+        { kind: "skill", skillId: "e_doublelay", hasApparatus: true },
+        { kind: "skill", skillId: "a_roundoff" },
+        { kind: "skill", skillId: "b_front", hasApparatus: true },
+      )],
+      "stick",
+    );
+    expect(r.apparatusOpBonus).toBeCloseTo(0.1, 5);
+  });
+});
+
+// =========================================================================
+// §3.5.5.5(3) はタンブリング（ユニット）ごと：徒手を挟むと別のタンブリングなので、操作を合わせて数えない
+// （オーナー 2026-12-14。連続の中である必要はなく、つなぎ技を挟むのはよい）
+// =========================================================================
+describe("手具操作加点 §3.5.5.5(3)〔徒手を挟めば別のタンブリング〕", () => {
+  it("E難度の宙返り(操作)→側転（徒手）→前宙(操作) は別のタンブリングになり、加点しない", () => {
+    const r = computeScore(
+      [S(
+        { kind: "skill", skillId: "e_doublelay", hasApparatus: true },
+        { kind: "motion", motionId: "a_cartwheel", count: 1 } as Item,
+        { kind: "skill", skillId: "b_front", hasApparatus: true },
+      )],
+      "stick",
+    );
+    expect(r.seriesBreakdowns[0].tumRows.length).toBe(2);
+    expect(r.apparatusOpBonus).toBe(0);
+  });
+
+  it("側転の代わりにつなぎ（ロンダート）なら1つのタンブリングで加点", () => {
+    const r = computeScore(
+      [S(
+        { kind: "skill", skillId: "e_doublelay", hasApparatus: true },
+        { kind: "skill", skillId: "a_roundoff" },
+        { kind: "skill", skillId: "b_front", hasApparatus: true },
+      )],
+      "stick",
+    );
+    expect(r.seriesBreakdowns[0].tumRows.length).toBe(1);
+    expect(r.apparatusOpBonus).toBeCloseTo(0.1, 5);
+  });
+
+  it("E難度でないタンブリングでの操作2回では加点しない（E難度のタンブリングは操作1回）", () => {
+    const r = computeScore(
+      [S(
+        { kind: "skill", skillId: "e_doublelay", hasApparatus: true },
+        { kind: "motion", motionId: "fwd_roll", count: 1 } as Item,
+        { kind: "skill", skillId: "b_front", hasApparatus: true },
+        { kind: "skill", skillId: "b_sidesalto", hasApparatus: true },
+      )],
+      "stick",
+    );
+    expect(r.apparatusOpBonus).toBe(0);
   });
 });
