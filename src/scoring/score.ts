@@ -746,7 +746,9 @@ export function computeScore(
           : item.kind === "catch"
             ? { key: catchTechKey(item, ""), n: (item.catchTypes || []).length }
             : item.kind === "skill" && item.isThrow
-              ? { key: throwTechKey(item, item.skillId), n: bonusThrowTypes(item) }
+              ? // 技の最中の投げは、どの技で投げたかを区別しない（前宙の視野外投げと前方1回ひねりの視野外投げは
+                // 同じ視野外の投げ。オーナー 2026-12-16）。投げアイテムの投げとは別の技のまま
+                { key: throwTechKey(item, "in-skill"), n: bonusThrowTypes(item) }
               : // 技の最中の受けもキャッチと同じく技術加点に数える
                 item.kind === "skill" && item.isCatch
                 ? { key: catchTechKey(item, item.skillId), n: (item.catchTypes || []).length }
