@@ -10,7 +10,7 @@ const chene = (count: number): Item => ({ kind: "motion", motionId: "chene", cou
 // 全く同じ投げ方・受け方は演技全体で最初の1回だけ技術加点になる。
 // 視野外の投げ・手具を使った投げ自体は何回やってもよく、姿勢まで全く同じものだけが重複。
 // 「全く同じ」は投げ／受けの入力（技術タグ・横投げ・無回転・手以外の受け方・技の最中の投げか・受けならその技）で判定する。
-// 技の最中の投げは、どの技で投げたかを区別しない（オーナー 2026-12-16）。
+// 技の最中の投げ・受けは、どの技で投げた／受けたかを区別しない（投げ 2026-12-16、受け 2026-12-18）。
 // 右手・左手・両手（二つ投げ・2つ同時キャッチ）の違いは数えない。
 // =========================================================================
 describe("技術加点：同じ投げ方・受け方は1回だけ", () => {
@@ -97,6 +97,19 @@ describe("技術加点：同じ投げ方・受け方は1回だけ", () => {
       "stick",
     );
     expect(r.techniqueBonus).toBeCloseTo(0.1, 5);
+  });
+
+  it("技の最中の受けも、技が違っても受け方が同じなら重複（オーナー 2026-12-18）", () => {
+    const r = computeScore(
+      [
+        S({ kind: "throw" }, { kind: "skill", skillId: "a_roundoff", isCatch: true, catchTypes: ["useapp"] }, { kind: "skill", skillId: "b_backsalto" }),
+        S({ kind: "throw" }, chene(1), { kind: "skill", skillId: "b_front", isCatch: true, catchTypes: ["useapp"] }),
+      ],
+      "ring",
+    );
+    expect(r.techniqueBonus).toBeCloseTo(0.1, 5);
+    // 受け方の種類としても1種類（どの技で受けたかは見ない）
+    expect(r.catchKindCount).toBe(1);
   });
 
   it("右手と左手の違いは別の投げ方とみなさない", () => {
