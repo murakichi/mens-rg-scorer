@@ -45,6 +45,7 @@ The scoring logic is covered by vitest suites in `src/scoring/__tests__/` (analy
 知ったら、その場で **`docs/competition-reality.md`** に1項目追記する（日付と、アプリにどう反映したか／しなかったか）。
 採点のしかたとして確定したものは `mens-rg-rules.md` の注記・`app-scoring-spec.md`・テストにも反映し、
 `docs/competition-reality.md` には現場側の理由を残す。採点や生成で「実際はどうか」を判断するときは、まずここを読む。
+**規則と違う扱い・規則に無い解釈**を決めたときは、**`docs/rules-vs-practice.md`**（規則書と運用の対照表）にも1行足す。
 
 ## Deployment
 
