@@ -110,7 +110,7 @@ export function measureQuality(s: QualityScenario, baseRuns = QUALITY_DEFAULT_RU
       random: seedOf(k),
     });
     if (!r) continue;
-    const sc = computeScore(r.series, s.apparatus);
+    const sc = computeScore(r.series, s.apparatus, { ropeJumps: r.ropeJumps });
     n += 1;
     const d = sc.dScore;
     if ((s.minScore === undefined || d >= s.minScore - 1e-9) && (s.maxScore === undefined || d <= s.maxScore + 1e-9))

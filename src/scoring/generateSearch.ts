@@ -17,6 +17,7 @@
 
 import { analyzeSeries } from "./analysis";
 import { computeScore } from "./score";
+import { autoRopeJumps } from "./autoRopeJumps";
 import { autoThrowTemplates, cheneCountRange, isAutoThrowTemplate, withCheneCount } from "./autoThrows";
 import {
   autoTumblingTemplates,
@@ -680,6 +681,7 @@ export function dropDuplicateTechTags(
     const r = computeScore(cur.used.map((t) => t.series), opts.apparatus, {
       junior: !!opts.junior,
       future: opts.future ?? null,
+      ropeJumps: autoRopeJumps(opts.apparatus),
     });
     let improved = false;
     for (let i = 0; i < cur.used.length && !improved; i++) {

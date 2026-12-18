@@ -1,6 +1,6 @@
 {
   "runs": 25,
-  "measuredAt": "2026-11-23",
+  "measuredAt": "2026-12-18",
   "scenarios": {
     "stick/max3.0": {
       "n": 25,
@@ -125,40 +125,40 @@
     "rope/max3.0": {
       "n": 25,
       "inRange": 1,
-      "avgD": 2.832,
-      "avgA": 7.579999999999997,
+      "avgD": 2.888,
+      "avgA": 8.756000000000002,
       "fullElements": 0.96,
       "allE": 0,
-      "eShort": 5.52,
-      "dupTech": 0
+      "eShort": 5.56,
+      "dupTech": 0.04
     },
     "rope/max4.5": {
       "n": 25,
       "inRange": 1,
-      "avgD": 4.392,
-      "avgA": 7.5959999999999965,
+      "avgD": 4.380000000000001,
+      "avgA": 8.796000000000003,
       "fullElements": 0.96,
       "allE": 0,
-      "eShort": 1.88,
+      "eShort": 1.76,
       "dupTech": 0
     },
     "rope/none": {
       "n": 25,
       "inRange": 1,
-      "avgD": 4.659999999999998,
-      "avgA": 7.599999999999997,
+      "avgD": 4.675999999999998,
+      "avgA": 8.800000000000004,
       "fullElements": 1,
-      "allE": 0.52,
-      "eShort": 0.56,
+      "allE": 0.72,
+      "eShort": 0.4,
       "dupTech": 0
     },
     "rope/min4.2": {
       "n": 60,
       "inRange": 1,
-      "avgD": 4.678333333333332,
-      "avgA": 7.600000000000008,
+      "avgD": 4.679999999999999,
+      "avgA": 8.800000000000006,
       "fullElements": 1,
-      "allE": 0.6,
+      "allE": 0.5833333333333334,
       "eShort": 0.4666666666666667,
       "dupTech": 0
     }

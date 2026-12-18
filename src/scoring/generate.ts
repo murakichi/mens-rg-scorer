@@ -62,6 +62,7 @@ import {
 } from "./generateSearch";
 import type { GenerateOptions, GenerateResult } from "./generateOptions";
 import type { SeriesTemplate } from "./templates";
+import { autoRopeJumps } from "./autoRopeJumps";
 import type { ApparatusKey } from "./types";
 
 export * from "./generateOptions";
@@ -163,6 +164,7 @@ export function generateRoutine(templates: SeriesTemplate[], opts: GenerateOptio
     dScore: best.ev.dScore,
     aScore: best.ev.aScore,
     missing: best.ev.missing,
+    ropeJumps: autoRopeJumps(opts.apparatus),
   };
 }
 

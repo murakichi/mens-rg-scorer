@@ -8,7 +8,7 @@
 // 入口は `generate.ts`。
 // =====================================================================
 
-import type { ApparatusKey, FutureLevel, Series } from "./types";
+import type { ApparatusKey, FutureLevel, RopeJumpItem, Series } from "./types";
 import type { SeriesTemplate } from "./templates";
 import type { SkillWeightStore } from "./skillWeights";
 
@@ -95,4 +95,6 @@ export interface GenerateResult {
   aScore: number;
   /** 満たせなかった必須要素のラベル */
   missing: string[];
+  /** ロープの跳びシリーズ（`autoRopeJumps`。ロープ以外は空）。反映すると跳びの入力が置き換わる */
+  ropeJumps: RopeJumpItem[][];
 }
