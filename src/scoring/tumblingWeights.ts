@@ -273,6 +273,16 @@ export const CATCH_IN_ROUNDOFF_APPARATUS: ApparatusKey[] = ["ring"];
 export const CATCH_ON_CONNECT_APPARATUS: ApparatusKey[] = ["ring", "clubs"];
 /** リングでこの形を横投げ→手具を使ったキャッチにする確率（残りは通常の投げ→通常のキャッチ） */
 export const CATCH_ON_CONNECT_PRESS_CHANCE = 0.5;
+/**
+ * この形は実施者が少ないので、前方系から入る形の減らし方（`forwardEntryWeight`）を軽くする（オーナー 2026-12-07）：
+ * 技の最中に受ける形を混ぜる回だけ、1本目を前方系に限ったつなぎの候補をこの本数だけ別に作り、派生元に足す。
+ */
+export const CATCH_ON_CONNECT_EXTRA_SOURCES = 2;
+/**
+ * この形の1本目を1回ひねり以上の前方系にする割合（オーナー 2026-12-07：実施する意味が薄い）。
+ * 前宙（B）から難度が1段上がるごとにこの値を掛ける（前方宙返り1回ひねりC 0.5／伸身前宙1回ひねりD 0.25／2回ひねりE 0.125）。
+ */
+export const CATCH_ON_CONNECT_TWIST_DECAY = 0.5;
 
 /**
  * 技の最中の受けを**手具を使ったキャッチ（押さえつけ）**にする確率（クラブ・リングだけ）。
