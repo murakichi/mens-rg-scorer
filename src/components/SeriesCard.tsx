@@ -59,6 +59,10 @@ import {
   SERIES_TAGS,
   seriesTags,
   twoThrowMotionTotals,
+  skillAfterMotionErrors,
+  canAppendSkill,
+  appendMakesSkillAfterMotion,
+  moveMakesSkillAfterMotion,
 } from "../scoring/analysis";
 import { tumblingChainEndErrors } from "../scoring/tumblingChain";
 import { seriesNickname } from "../scoring/nickname";
@@ -909,7 +913,13 @@ export function SeriesCard({
   const seriesQualifies = a.throwCount >= 2 && a.units.some((u) => u.type === "throw" && u.hasDPlus);
   // 手具の流れ（投げてから受けるまで）と、連続を終える技の後に何か続いていないか。
   // どちらも警告だけで採点には影響しない
-  const flowErrors = [...checkApparatusFlow(ser, apparatus), ...tumblingChainEndErrors(ser)];
+  const flowErrors = [
+    ...checkApparatusFlow(ser, apparatus),
+    ...tumblingChainEndErrors(ser),
+    ...skillAfterMotionErrors(ser),
+  ];
+  // 規則上1シリーズ＝1ユニットなので、徒手動作のあとにはタンブリング技を足せない
+  const skillAddable = canAppendSkill(ser.items);
   // 投げてからキャッチするまでは手元に手具が無いので、その間の技に手具操作は付けられない
   const handsEmpty = handsEmptyFlags(ser.items, apparatus);
   // 2つ同時キャッチは「2つとも空中にある（＝二つ投げの間）」ときだけ入力できる
@@ -979,7 +989,9 @@ export function SeriesCard({
     }
     prevSug.current = sugKey;
   }, [itemsKey, sugKey]);
-  const candidates = shownFor === itemsKey && autoInput ? autoInput : [];
+  const candidates = (shownFor === itemsKey && autoInput ? autoInput : []).filter(
+    (c) => !appendMakesSkillAfterMotion(ser.items, c.items),
+  );
   const ghost = candidates[altIdx % Math.max(candidates.length, 1)];
   const confirmGhost = () => {
     if (!ghost || !onAddItems) return;
@@ -1130,7 +1142,7 @@ export function SeriesCard({
               <button
                 className="move-btn"
                 onClick={() => moveItemAt(iIdx, -1)}
-                disabled={iIdx === 0}
+                disabled={iIdx === 0 || moveMakesSkillAfterMotion(ser.items, iIdx, -1)}
                 aria-label="前の技と入れ替え"
                 title="前の技と入れ替え"
               >
@@ -1142,7 +1154,7 @@ export function SeriesCard({
               <button
                 className="move-btn"
                 onClick={() => moveItemAt(iIdx, 1)}
-                disabled={iIdx === ser.items.length - 1}
+                disabled={iIdx === ser.items.length - 1 || moveMakesSkillAfterMotion(ser.items, iIdx, 1)}
                 aria-label="次の技と入れ替え"
                 title="次の技と入れ替え"
               >
@@ -1185,7 +1197,12 @@ export function SeriesCard({
             ＋ 投げ
           </button>
         )}
-        <button className="add-btn-sm" onClick={() => onAddItem("skill")}>
+        <button
+          className="add-btn-sm"
+          onClick={() => onAddItem("skill")}
+          disabled={!skillAddable}
+          title={skillAddable ? undefined : "徒手動作のあとにはタンブリング技を入力できません（規則上1シリーズ＝1ユニット）。シリーズを分けてください"}
+        >
           ＋ タンブリング技
         </button>
         <button className="add-btn-sm" onClick={() => onAddItem("motion")}>
