@@ -486,6 +486,8 @@ export function IndividualScorer({ initialData }: Props = {}) {
           if (!window.confirm("生成した構成を反映します。編集中の構成は置き換わります。")) return;
           setApparatus(ap);
           setSeries(structuredClone(r.series));
+          // ロープは跳びシリーズも生成したものに置き換える（ロープ以外は空＝跳びは採点しない）
+          setRopeJumps(structuredClone(r.ropeJumps));
           setGenerateOpen(false);
         }}
       />

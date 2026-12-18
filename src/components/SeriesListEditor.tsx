@@ -1,6 +1,12 @@
 import { Plus } from "lucide-react";
 import { SeriesCard } from "./SeriesCard";
-import { needsRoundoffBefore, requiredThrowCounts, roundoffItem } from "../scoring/analysis";
+import {
+  canAppendSkill,
+  moveMakesSkillAfterMotion,
+  needsRoundoffBefore,
+  requiredThrowCounts,
+  roundoffItem,
+} from "../scoring/analysis";
 import { autoInputSuggestions } from "../scoring/autoInput";
 import { duplicateSeriesAt } from "./seriesEdit";
 import { computeScore } from "../scoring/score";
@@ -93,6 +99,8 @@ export function SeriesListEditor({
   };
   const addItem = (sIdx: number, kind: Item["kind"]) =>
     edit((n) => {
+      // 規則上1シリーズ＝1ユニットなので、徒手動作のあとにはタンブリング技を足さない
+      if (kind === "skill" && !isPristine(n[sIdx].items) && !canAppendSkill(n[sIdx].items)) return;
       const item = newItem(kind);
       n[sIdx].items = isPristine(n[sIdx].items) ? [item] : [...n[sIdx].items, item];
     });
@@ -113,6 +121,7 @@ export function SeriesListEditor({
       const items = n[sIdx].items;
       const j = iIdx + dir;
       if (j < 0 || j >= items.length) return;
+      if (moveMakesSkillAfterMotion(items, iIdx, dir)) return;
       [items[iIdx], items[j]] = [items[j], items[iIdx]];
     });
   const removeItem = (sIdx: number, iIdx: number) =>

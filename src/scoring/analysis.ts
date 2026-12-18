@@ -471,6 +471,50 @@ export function catchSkillContinues(items: Item[], i: number): boolean {
 }
 
 /**
+ * 徒手動作より後ろにあるタンブリング技か（アイテムごと）。
+ *
+ * **規則上は1ユニット＝1シリーズ**（オーナー 2026-12-18）なので、徒手のあとにタンブリング技を
+ * 続ける入力は受け付けない（`SeriesCard` が「＋ タンブリング技」・入れ替え矢印・自動入力の候補を止める）。
+ * 自動生成はもともと作らない。旧データ・インポートでは残りうるので、入力画面で警告し
+ * （`skillAfterMotionErrors`）、採点は従来どおり `unitSplitFlags` で区切って評価する。
+ */
+export function skillAfterMotionFlags(items: Item[]): boolean[] {
+  let seenMotion = false;
+  return items.map((item) => {
+    if (item.kind === "motion") seenMotion = true;
+    return seenMotion && item.kind === "skill";
+  });
+}
+
+/** このシリーズの末尾にタンブリング技を足せるか（徒手動作がまだ無いときだけ） */
+export function canAppendSkill(items: Item[]): boolean {
+  return !items.some((item) => item.kind === "motion");
+}
+
+/** 末尾に足すと徒手のあとにタンブリング技が来る並びか（自動入力の候補を止める） */
+export function appendMakesSkillAfterMotion(items: Item[], added: Item[]): boolean {
+  return skillAfterMotionFlags([...items, ...added]).some(Boolean);
+}
+
+/** iIdx を dir 方向の隣と入れ替えると、徒手のあとにタンブリング技が新しくできるか */
+export function moveMakesSkillAfterMotion(items: Item[], iIdx: number, dir: -1 | 1): boolean {
+  const j = iIdx + dir;
+  if (j < 0 || j >= items.length) return false;
+  const next = [...items];
+  [next[iIdx], next[j]] = [next[j], next[iIdx]];
+  const before = skillAfterMotionFlags(items).filter(Boolean).length;
+  return skillAfterMotionFlags(next).filter(Boolean).length > before;
+}
+
+/** 旧データなどで徒手のあとにタンブリング技があるときの警告（採点には影響しない） */
+export function skillAfterMotionErrors(series: Series): string[] {
+  const idx = skillAfterMotionFlags(series.items).indexOf(true);
+  return idx < 0
+    ? []
+    : [`${idx + 1}番目：徒手動作のあとにタンブリング技は入力できません（規則上1シリーズ＝1ユニット）。シリーズを分けてください`];
+}
+
+/**
  * ユニットを区切る位置（その手前で区切る）を返す。
  *
  * キャッチで区切るほかに、**タンブリングの合間の徒手（側転・徒手動作）でも区切る**。

@@ -81,6 +81,7 @@ import type { GenerateOptions } from "./generateOptions";
 import type { SeriesTemplate } from "./templates";
 import type { ApparatusKey, Difficulty, FutureLevel, Series } from "./types";
 import { unseenPenalty } from "./unseenShapes";
+import { autoRopeJumps } from "./autoRopeJumps";
 
 /** 演技全体での、実施が少ない技の回数（技idごと） */
 export function limitedSkillCounts(series: Series[]): Map<string, number> {
@@ -399,7 +400,12 @@ export function allEShortfall(r: ScoreResult, future: FutureLevel = null): numbe
  * 「必須要素を満たしつつ難度を上げる」方向に進む。
  */
 export function evaluate(series: Series[], opts: GenerateOptions, autoCount = 0): Evaluation {
-  const r = computeScore(series, opts.apparatus, { junior: !!opts.junior, future: opts.future ?? null });
+  // ロープは決まった跳びシリーズを付けて評価する（生成結果にも同じものを付ける。`autoRopeJumps`）
+  const r = computeScore(series, opts.apparatus, {
+    junior: !!opts.junior,
+    future: opts.future ?? null,
+    ropeJumps: autoRopeJumps(opts.apparatus),
+  });
   const penalty = rangePenalty(r.dScore, opts.minScore, opts.maxScore);
   // 投げタンの本数制限（既定1本）。超えた分は範囲外と同じ強さで嫌う。
   const maxThrowTum = opts.maxThrowTumbling ?? DEFAULT_MAX_THROW_TUMBLING;

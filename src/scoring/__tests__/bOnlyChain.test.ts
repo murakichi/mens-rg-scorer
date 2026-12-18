@@ -93,6 +93,11 @@ describe("つなぎ（A難度を挟む）の難度", () => {
     // BABAB → CAB → D
     expect(D("b_front", "a_roundoff", "b_backsalto", "a_roundoff", "b_backlayout")).toBe("D");
   });
+  it("同じ技でも並べる順で結果が変わる（CABAB→E、BABAC→D。オーナー確認 2026-12-14：仕様どおり）", () => {
+    expect(D("c_back15", "a_roundoff", "b_backsalto", "a_roundoff", "b_backlayout")).toBe("E");
+    // BABAC → CAC → D
+    expect(D("b_front", "a_roundoff", "b_backsalto", "a_roundoff", "c_back15")).toBe("D");
+  });
   it("連続を先に判定する（CACABB→CACAC→DAC→E）", () => {
     expect(D("c_back15", "a_roundoff", "c_back1full", "a_roundoff", "b_backlayout", "b_tempo")).toBe("E");
   });
